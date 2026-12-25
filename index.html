@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#182328">
+  <title>Radial</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #182328; }
+    body { display: grid; place-items: center; font: 16px system-ui, sans-serif; color: white; }
+    #game { position: relative; height: 100%; height: 100dvh; width: min(100vw, 56.25vh); width: min(100vw, 56.25dvh); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #182328; }
+    #loading[hidden] { display: none; }
+    #loading strong { font-size: 28px; letter-spacing: .16em; }
+    progress { width: 65%; accent-color: #ffac45; }
+    #status { max-width: 85%; text-align: center; line-height: 1.5; }
+    #retry { padding: 12px 20px; border: 0; border-radius: 8px; font: inherit; }
+    @media (max-aspect-ratio: 9/16) { #game { width: 100vw; } }
+  </style>
+</head>
+<body>
+  <main id="game">
+    <canvas id="unity-canvas" width="540" height="960" tabindex="0" aria-label="Radial — гра з керуванням дотиком"></canvas>
+    <div id="loading" role="status">
+      <strong>RADIAL</strong>
+      <progress id="progress" max="1" value="0" aria-label="Завантаження гри"></progress>
+      <span id="status">Завантаження…</span>
+      <button id="retry" hidden onclick="location.reload()">Спробувати знову</button>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById('unity-canvas');
+    const loading = document.getElementById('loading');
+    const progress = document.getElementById('progress');
+    const status = document.getElementById('status');
+    const fail = message => {
+      loading.hidden = false;
+      status.textContent = message;
+      progress.hidden = true;
+      document.getElementById('retry').hidden = false;
+    };
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+    const script = document.createElement('script');
+    script.src = 'MobileWebGL.loader.js';
+    script.onerror = () => fail('Не вдалося завантажити гру. Перевірте з’єднання.');
+    script.onload = () => createUnityInstance(canvas, {
+      dataUrl: 'MobileWebGL.data.unityweb',
+      frameworkUrl: 'MobileWebGL.framework.js.unityweb',
+      codeUrl: 'MobileWebGL.wasm.unityweb',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: "DefaultCompany",
+      productName: 'Radial',
+      productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      showBanner: (message, type) => { if (type === 'error') fail(message); }
+    }, value => {
+      progress.value = value;
+      status.textContent = 'Завантаження… ' + Math.round(value * 100) + '%';
+    }).then(() => { loading.hidden = true; canvas.focus(); })
+      .catch(() => fail('Не вдалося запустити гру. Спробуйте оновити сторінку.'));
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
